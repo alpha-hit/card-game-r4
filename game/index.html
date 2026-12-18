@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAULTBREAKER — Crack 5 Locks, Beat Vex</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background: radial-gradient(1200px 700px at 50% 30%, #14532d 0%, #0b3d20 45%, #06240f 100%);
+    color: #fff7e0;
+  }
+  #app { height: 100vh; display: flex; flex-direction: column; padding: 8px 14px 10px; }
+  /* ---------- top bar ---------- */
+  #topbar { display: flex; align-items: center; gap: 14px; }
+  #logo { font-size: 30px; font-weight: 900; letter-spacing: 2px; color: #ffd94d;
+          text-shadow: 0 3px 0 #7a4d00, 0 5px 14px rgba(0,0,0,.7); white-space: nowrap; }
+  #logo small { display: block; font-size: 11px; letter-spacing: 4px; color: #ffeeb0; text-shadow: none; }
+  #locks { display: flex; gap: 6px; align-items: center; background: rgba(0,0,0,.45);
+           border: 3px solid #c9a227; border-radius: 14px; padding: 5px 12px; }
+  #locks .cap { font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #ffd94d; margin-right: 2px; }
+  .lock { width: 38px; height: 44px; }
+  .lock .shackle { fill: none; stroke: #b9c4cc; stroke-width: 5; }
+  .lock .body { fill: #5b6b76; stroke: #2c363e; stroke-width: 2; }
+  .lock .hole { fill: #141a1f; }
+  .lock.you .body { fill: #ffcf3f; stroke: #8a6100; } .lock.you .shackle { stroke: #ffe98a; }
+  .lock.vex .body { fill: #e23b3b; stroke: #6e0f0f; } .lock.vex .shackle { stroke: #ffb3b3; }
+  .lock.cracked { animation: crack .55s ease; }
+  @keyframes crack { 0%{transform:scale(1) rotate(0)} 30%{transform:scale(1.45) rotate(-9deg)} 60%{transform:scale(1.25) rotate(7deg)} 100%{transform:scale(1)} }
+  .stat { background: rgba(0,0,0,.5); border: 2px solid rgba(255,217,77,.65); border-radius: 12px;
+          padding: 4px 14px; text-align: center; min-width: 118px; }
+  .stat .k { font-size: 10px; font-weight: 900; letter-spacing: 2px; color: #ffd94d; }
+  .stat .v { font-size: 24px; font-weight: 900; line-height: 1.05; }
+  .stat.red { border-color: rgba(255,110,110,.8); } .stat.red .k { color: #ff9a9a; }
+  #trumpBox { min-width: 168px; }
+  #trumpBox .v { font-size: 21px; white-space: nowrap; }
+  .spacer { flex: 1; }
+  button.ctl { font: inherit; font-weight: 900; letter-spacing: 1px; cursor: pointer;
+    background: linear-gradient(#ffe98a,#f5b921); color: #4a2f00; border: 3px solid #8a6100;
+    border-radius: 12px; padding: 8px 16px; font-size: 15px; box-shadow: 0 4px 0 #8a6100; }
+  button.ctl:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a6100; }
+  /* ---------- rival row ---------- */
+  #rivalRow { display: flex; align-items: flex-start; gap: 16px; margin-top: 6px; }
+  #vexCard { display: flex; gap: 12px; align-items: center; background: rgba(20,0,10,.55);
+             border: 3px solid #b03060; border-radius: 16px; padding: 8px 16px 8px 10px; min-width: 430px; }
+  #vexFace { width: 86px; height: 86px; flex: none; }
+  #vexName { font-size: 24px; font-weight: 900; letter-spacing: 1px; color: #ffb3d1; }
+  #vexName span { font-size: 12px; color: #ffd94d; letter-spacing: 2px; }
+  #speech { font-size: 17px; font-style: italic; color: #fff; min-height: 42px; max-width: 330px; }
+  #intent { font-size: 13px; font-weight: 900; letter-spacing: 1px; color: #ffd94d; text-transform: uppercase; }
+  #vexHand { display: flex; gap: 10px; margin-left: auto; }
+  /* ---------- cards ---------- */
+  .card { position: relative; background: linear-gradient(160deg,#ffffff,#f2ead8); border-radius: 12px;
+          border: 3px solid #222; box-shadow: 0 8px 18px rgba(0,0,0,.55); flex: none; }
+  .card .corner { position: absolute; font-weight: 900; line-height: .95; text-align: center; }
+  .card .corner.tl { top: 5px; left: 7px; } .card .corner.br { bottom: 5px; right: 7px; transform: rotate(180deg); }
+  .card .pip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .card .face { position: absolute; inset: 12% 14%; border-radius: 8px; display: flex; flex-direction: column;
+                align-items: center; justify-content: center; font-weight: 900; }
+  .red { color: #d21f3c; } .blk { color: #17233b; }
+  .card.small { width: 92px; height: 128px; }
+  .card.small .corner { font-size: 21px; } .card.small .pip { font-size: 52px; } .card.small .face { font-size: 44px; }
+  .card.big { width: 128px; height: 180px; }
+  .card.big .corner { font-size: 30px; } .card.big .pip { font-size: 78px; } .card.big .face { font-size: 64px; }
+  .card.played { width: 138px; height: 194px; animation: slap .32s cubic-bezier(.2,1.6,.4,1); }
+  .card.played .corner { font-size: 32px; } .card.played .pip { font-size: 84px; } .card.played .face { font-size: 70px; }
+  @keyframes slap { from { transform: translateY(-70px) scale(1.25) rotate(-6deg); opacity: .2; } to { transform: none; opacity: 1; } }
+  .card.winner { outline: 6px solid #ffd94d; box-shadow: 0 0 34px 8px rgba(255,217,77,.85); }
+  .card.loser { filter: grayscale(.55) brightness(.75); transform: rotate(-4deg) scale(.94); }
+  /* ---------- centre table ---------- */
+  #table { flex: 1; display: flex; align-items: center; justify-content: center; gap: 34px; position: relative; min-height: 210px; }
+  .slot { text-align: center; }
+  .slot .who { font-size: 16px; font-weight: 900; letter-spacing: 3px; margin-bottom: 8px; text-shadow: 0 2px 6px #000; position: relative; z-index: 3; }
+  .slot .empty { width: 138px; height: 194px; border: 4px dashed rgba(255,255,255,.45); border-radius: 12px;
+                 display: flex; align-items: center; justify-content: center; font-size: 44px; color: rgba(255,255,255,.5); }
+  #pot { text-align: center; width: 210px; }
+  #potChips { font-size: 46px; letter-spacing: -8px; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
+  #potAmt { font-size: 40px; font-weight: 900; color: #ffd94d; text-shadow: 0 3px 0 #7a4d00, 0 5px 12px #000; }
+  #potCap { font-size: 12px; font-weight: 900; letter-spacing: 3px; color: #ffeeb0; }
+  #banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-3deg);
+            font-size: 54px; font-weight: 900; letter-spacing: 1px; color: #ffd94d; white-space: nowrap;
+            text-shadow: 0 4px 0 #7a4d00, 0 8px 22px #000; pointer-events: none; opacity: 0; z-index: 5; }
+  #banner.show { animation: bannerPop 1.5s ease forwards; }
+  @keyframes bannerPop { 0%{opacity:0; transform:translate(-50%,-50%) rotate(-3deg) scale(.5)}
+    18%{opacity:1; transform:translate(-50%,-50%) rotate(-3deg) scale(1.12)}
+    30%{transform:translate(-50%,-50%) rotate(-3deg) scale(1)} 80%{opacity:1} 100%{opacity:0} }
+  .floatTxt { position: absolute; font-size: 30px; font-weight: 900; color: #7dff8a; text-shadow: 0 3px 8px #000;
+              pointer-events: none; animation: floatUp 1.4s ease forwards; z-index: 6; }
+  .floatTxt.bad { color: #ff7d7d; }
+  @keyframes floatUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-90px); } }
+  /* ---------- player hand ---------- */
+  #prompt { text-align: center; font-size: 21px; font-weight: 900; letter-spacing: 1px; min-height: 28px;
+            text-shadow: 0 2px 8px #000; }
+  #prompt b { color: #ffd94d; }
+  #myHand { display: flex; gap: 16px; justify-content: center; padding: 4px 0 2px; }
+  #myHand .card { cursor: pointer; transition: transform .13s ease, filter .13s ease; }
+  #myHand .card.legal { outline: 5px solid #ffd94d; box-shadow: 0 0 26px 5px rgba(255,217,77,.75); }
+  #myHand .card.legal:hover, #myHand .card.legal:focus { transform: translateY(-22px) scale(1.05); }
+  #myHand .card.illegal { filter: grayscale(.8) brightness(.55); cursor: not-allowed; transform: translateY(10px); }
+  #myHand .card .key { position: absolute; top: -14px; right: -10px; background: #ffd94d; color: #4a2f00;
+    font-weight: 900; font-size: 16px; border: 3px solid #8a6100; border-radius: 50%; width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center; z-index: 2; }
+  #trickPips { text-align: center; font-size: 16px; font-weight: 900; letter-spacing: 2px; min-height: 22px; }
+  /* ---------- overlays ---------- */
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+             background: rgba(2,16,6,.55); z-index: 20; }
+  .overlay.hidden { display: none; }
+  .panel { text-align: center; background: linear-gradient(170deg, rgba(10,46,24,.96), rgba(4,26,12,.97));
+           border: 5px solid #c9a227; border-radius: 24px; padding: 30px 54px; max-width: 860px;
+           box-shadow: 0 24px 70px rgba(0,0,0,.8); }
+  .panel h1 { font-size: 76px; font-weight: 900; letter-spacing: 3px; color: #ffd94d;
+              text-shadow: 0 5px 0 #7a4d00, 0 10px 26px #000; }
+  .panel h2 { font-size: 24px; letter-spacing: 3px; color: #ffeeb0; margin: 4px 0 14px; }
+  .panel p { font-size: 19px; line-height: 1.45; color: #fff7e0; }
+  .panel .rules { display: flex; gap: 14px; justify-content: center; margin: 18px 0 6px; }
+  .panel .rule { background: rgba(255,217,77,.13); border: 2px solid rgba(255,217,77,.55); border-radius: 14px;
+                 padding: 10px 14px; font-size: 15px; font-weight: 700; width: 215px; }
+  .panel .rule b { display: block; font-size: 26px; color: #ffd94d; }
+  .bigBtn { font: inherit; font-size: 30px; font-weight: 900; letter-spacing: 2px; cursor: pointer; margin-top: 20px;
+    background: linear-gradient(#ffe98a,#f5b921); color: #4a2f00; border: 4px solid #8a6100; border-radius: 16px;
+    padding: 14px 52px; box-shadow: 0 7px 0 #8a6100; }
+  .bigBtn:active { transform: translateY(5px); box-shadow: 0 2px 0 #8a6100; }
+  #endPanel h1.win { color: #7dff8a; text-shadow: 0 5px 0 #14532d, 0 10px 26px #000; }
+  #endPanel h1.lose { color: #ff7d7d; text-shadow: 0 5px 0 #6e0f0f, 0 10px 26px #000; }
+  #helpPanel { text-align: left; } #helpPanel h1 { font-size: 42px; text-align: center; }
+  #helpPanel p { margin: 9px 0; font-size: 18px; }
+  .gold { color: #ffd94d; font-weight: 900; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div id="logo">VAULTBREAKER<small>CRACK THE VAULT · BEAT VEX</small></div>
+    <div id="locks"><span class="cap">VAULT<br>LOCKS</span></div>
+    <div class="stat" id="trumpBox"><div class="k">TRUMP SUIT</div><div class="v" id="trumpVal">♠</div></div>
+    <div class="stat"><div class="k">YOUR CHIPS</div><div class="v" id="myChips">1000</div></div>
+    <div class="stat red"><div class="k">VEX CHIPS</div><div class="v" id="vexChips">1000</div></div>
+    <div class="stat"><div class="k">STREAK</div><div class="v" id="streakVal">—</div></div>
+    <div class="spacer"></div>
+    <button class="ctl" id="helpBtn">? HELP (H)</button>
+    <button class="ctl" id="restartBtn">↻ RESTART (R)</button>
+  </div>
+
+  <div id="rivalRow">
+    <div id="vexCard">
+      <svg id="vexFace" viewBox="0 0 100 100" aria-label="Vex, your rival">
+        <circle cx="50" cy="52" r="40" fill="#f2c49b" stroke="#5b2d16" stroke-width="3"/>
+        <path d="M12 48 Q14 6 52 8 Q90 6 88 48 Q78 26 52 28 Q26 26 12 48" fill="#7a1030"/>
+        <circle cx="18" cy="66" r="5" fill="#ffd94d"/><circle cx="82" cy="66" r="5" fill="#ffd94d"/>
+        <path id="browL" d="M28 44 L44 40" stroke="#3a1a08" stroke-width="4" stroke-linecap="round"/>
+        <path id="browR" d="M72 44 L56 40" stroke="#3a1a08" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="37" cy="52" r="4.5" fill="#1c1008"/><circle cx="63" cy="52" r="4.5" fill="#1c1008"/>
+        <path id="mouth" d="M36 72 Q50 80 66 70" fill="none" stroke="#a1123a" stroke-width="5" stroke-linecap="round"/>
+        <path d="M30 88 L70 88 L76 100 L24 100 Z" fill="#b03060"/>
+      </svg>
+      <div>
+        <div id="vexName">MADAME VEX <span>· VAULT KEEPER</span></div>
+        <div id="speech">“Five locks. Three cracks and the gold is yours. Try.”</div>
+        <div id="intent">VEX IS WATCHING YOU</div>
+      </div>
+    </div>
+    <div id="vexHand"></div>
+  </div>
+
+  <div id="table">
+    <div class="slot"><div class="who" style="color:#ffb3d1">VEX PLAYS</div><div id="vexSlot"><div class="empty">?</div></div></div>
+    <div id="pot">
+      <div id="potChips">🟡🔴🔵🟢</div>
+      <div id="potAmt">0</div>
+      <div id="potCap">CHIPS IN THE POT</div>
+      <div id="trickPips"></div>
+    </div>
+    <div class="slot"><div class="who" style="color:#7dff8a">YOU PLAY</div><div id="mySlot"><div class="empty">?</div></div></div>
+    <div id="banner"></div>
+  </div>
+
+  <div id="prompt"></div>
+  <div id="myHand"></div>
+</div>
+
+<div class="overlay" id="titleOverlay">
+  <div class="panel">
+    <h1>VAULTBREAKER</h1>
+    <h2>🔐 FIVE LOCKS · ONE RIVAL · 5,000 GOLD 🔐</h2>
+    <p>Madame Vex guards the vault. Her hand is <b class="gold">face-up</b> — so is yours.
+       Win tricks, crack locks, take her chips before she takes yours.</p>
+    <div class="rules">
+      <div class="rule"><b>🃏 FOLLOW SUIT</b>Match the led suit if you can. Trump beats everything.</div>
+      <div class="rule"><b>🔓 WIN 3 TRICKS</b>Take 3 of 5 tricks to crack a lock. First to 3 locks wins.</div>
+      <div class="rule"><b>🟡 WIN THE POT</b>Every trick stakes chips. Streaks pay bonuses. Bust and you lose.</div>
+    </div>
+    <button class="bigBtn" id="playBtn">▶ CRACK THE VAULT</button>
+    <p style="margin-top:12px;font-size:15px">Mouse or keys 1–5 to play a card · H help · R restart</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <div class="panel" id="endPanel">
+    <h1 id="endTitle">VAULT CRACKED!</h1>
+    <h2 id="endSub">YOU TAKE THE 5,000 GOLD</h2>
+    <p id="endText"></p>
+    <button class="bigBtn" id="againBtn">↻ PLAY AGAIN</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="helpOverlay">
+  <div class="panel" id="helpPanel">
+    <h1>HOW TO PLAY</h1>
+    <p>🃏 <b>Goal:</b> crack <span class="gold">3 of the 5 vault locks</span> before Madame Vex does — or take all her chips.</p>
+    <p>🔓 <b>Each lock</b> is 5 tricks. Both hands are dealt face-up. The <span class="gold">trump suit</span> (top bar) beats every other suit.</p>
+    <p>👉 <b>Follow suit:</b> if Vex leads ♠, you must play a ♠ if you hold one. Glowing cards are legal; dimmed cards are not.</p>
+    <p>🟡 <b>Chips:</b> every trick both of you stake chips into the pot (stakes rise each lock). Trick winner takes the pot. Win 2+ tricks in a row for a streak bonus.</p>
+    <p>🏆 <b>Lock bonus:</b> cracking a lock pays 150 chips from the vault. Run out of chips and the vault slams shut.</p>
+    <p>⌨️ <b>Keys:</b> 1–5 play a card · Enter start · H help · R restart.</p>
+    <div style="text-align:center"><button class="bigBtn" id="closeHelpBtn">GOT IT</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* VAULTBREAKER — original trick-taking card duel vs Madame Vex.
+   Real 52-card deck, both hands face-up, follow-suit rules, rotating trump,
+   chip pot per trick, streak bonuses, first to crack 3 of 5 locks wins. */
+const SUITS = [
+  { s: "♠", name: "SPADES",   red: false },
+  { s: "♥", name: "HEARTS",   red: true  },
+  { s: "♦", name: "DIAMONDS", red: true  },
+  { s: "♣", name: "CLUBS",    red: false },
+];
+const RANKS = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let seed = parseInt(params.get("seed") || "0", 10) || (Date.now() % 2147483647);
+function rnd() { seed = (seed * 48271) % 2147483647; return seed / 2147483647; }
+
+const G = {
+  phase: "title",           // title | play | trickEnd | lockEnd | over
+  round: 1, trump: 0,
+  myHand: [], vexHand: [],
+  myChips: 1000, vexChips: 1000,
+  locks: [null, null, null, null, null],   // "you" | "vex"
+  myTricks: 0, vexTricks: 0, trickNo: 0,
+  leader: "you", ledCard: null, myCard: null, vexCard: null,
+  streak: 0, pot: 0, busy: false, lastWinner: null, seq: 0,
+};
+const stake = () => 25 * G.round;
+const locksWon = who => G.locks.filter(l => l === who).length;
+
+/* ---------- sound (tiny WebAudio, guarded) ---------- */
+let AC = null;
+function beep(freq, dur, type) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+  } catch (e) { /* silent */ }
+}
+const sfx = {
+  play: () => beep(520, .12, "square"),
+  win:  () => { beep(660, .14); setTimeout(() => beep(880, .2), 110); },
+  lose: () => { beep(300, .18, "sawtooth"); setTimeout(() => beep(200, .26, "sawtooth"), 130); },
+  lock: () => { beep(440, .12); setTimeout(() => beep(660, .12), 120); setTimeout(() => beep(990, .3), 240); },
+};
+
+/* ---------- cards ---------- */
+function freshDeck() {
+  const d = [];
+  for (let s = 0; s < 4; s++) for (let r = 0; r < 13; r++) d.push({ suit: s, rank: r });
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
+}
+const cardName = c => RANKS[c.rank] + SUITS[c.suit].s;
+function cardEl(c, size, extra) {
+  const el = document.createElement("div");
+  const suit = SUITS[c.suit];
+  el.className = "card " + size + " " + (suit.red ? "red" : "blk") + (extra ? " " + extra : "");
+  const face = c.rank >= 9;
+  const crown = c.rank === 12 ? "♛" : c.rank === 11 ? "♚" : c.rank === 10 ? "♜" : "★";
+  el.innerHTML =
+    '<div class="corner tl">' + RANKS[c.rank] + "<br>" + suit.s + "</div>" +
+    (face
+      ? '<div class="face" style="background:' + (suit.red ? "#fde3e8" : "#e3e9f7") + ';border:3px solid ' +
+        (suit.red ? "#d21f3c" : "#17233b") + '"><div>' + crown + '</div><div style="font-size:.55em">' +
+        RANKS[c.rank] + suit.s + "</div></div>"
+      : '<div class="pip">' + suit.s + "</div>") +
+    '<div class="corner br">' + RANKS[c.rank] + "<br>" + suit.s + "</div>";
+  el.title = RANKS[c.rank] + " of " + suit.name;
+  return el;
+}
+const sortHand = h => h.sort((a, b) => a.suit - b.suit || b.rank - a.rank);
+
+/* ---------- Vex: face, speech, intent ---------- */
+const LINES = {
+  start: ["“Five locks. Three cracks and the gold is yours. Try.”",
+          "“I can see your cards, darling. You can see mine. Fair.”"],
+  vexTrick: ["“Mine. The vault purrs for me.”", "“Too slow, vaultbreaker.”", "“Chips, please.”"],
+  youTrick: ["“Hmph. A lucky card.”", "“That lock felt that…”", "“Beginner's luck.”"],
+  vexLock: ["“Another lock sealed by my hand.”", "“The vault stays mine.”"],
+  youLock: ["“No! That lock was mine!”", "“You crack one… I still hold the rest.”"],
+  vexLeadStrong: "VEX LEADS — SHE'S ATTACKING",
+  vexLeadWeak: "VEX LEADS — SHE'S BAITING YOU",
+  vexFollow: "VEX MUST FOLLOW YOUR SUIT",
+  vexTrump: "⚠ VEX HOLDS TRUMP — SHE CAN STEAL THIS",
+  youLead: "YOUR LEAD — PICK A CARD",
+};
+function say(line, intent) {
+  if (line) $("speech").textContent = line;
+  if (intent) $("intent").textContent = intent;
+}
+function setMood(mood) {  // smug | angry | worried | neutral
+  const m = $("mouth"), bl = $("browL"), br = $("browR");
+  if (mood === "smug")    { m.setAttribute("d", "M34 70 Q52 82 68 66"); bl.setAttribute("d", "M28 42 L44 44"); br.setAttribute("d", "M72 42 L56 44"); }
+  if (mood === "angry")   { m.setAttribute("d", "M38 78 Q50 68 64 78"); bl.setAttribute("d", "M28 40 L44 48"); br.setAttribute("d", "M72 40 L56 48"); }
+  if (mood === "worried") { m.setAttribute("d", "M40 76 Q50 72 62 76"); bl.setAttribute("d", "M28 48 L44 40"); br.setAttribute("d", "M72 48 L56 40"); }
+  if (mood === "neutral") { m.setAttribute("d", "M36 72 Q50 80 66 70"); bl.setAttribute("d", "M28 44 L44 40"); br.setAttribute("d", "M72 44 L56 40"); }
+}
+const pick = arr => arr[Math.floor(rnd() * arr.length)];
+
+/* ---------- rendering ---------- */
+function renderLocks(justCracked) {
+  const box = $("locks");
+  box.querySelectorAll(".lock").forEach(n => n.remove());
+  G.locks.forEach((owner, i) => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 40 48");
+    svg.setAttribute("class", "lock" + (owner ? " " + owner : "") + (i === justCracked ? " cracked" : ""));
+    svg.innerHTML = '<path class="shackle" d="M11 20 V13 a9 9 0 0 1 18 0 V20"/>' +
+      '<rect class="body" x="5" y="19" width="30" height="25" rx="5"/>' +
+      '<circle class="hole" cx="20" cy="29" r="4"/><rect class="hole" x="18.4" y="29" width="3.2" height="8"/>';
+    box.appendChild(svg);
+  });
+}
+function legalCards() {
+  if (G.phase !== "play" || G.busy) return [];
+  if (G.leader === "you") return G.myHand.slice();
+  if (!G.ledCard) return [];
+  const follow = G.myHand.filter(c => c.suit === G.ledCard.suit);
+  return follow.length ? follow : G.myHand.slice();
+}
+function render() {
+  $("myChips").textContent = G.myChips;
+  $("vexChips").textContent = G.vexChips;
+  $("potAmt").textContent = G.pot;
+  const t = SUITS[G.trump];
+  $("trumpVal").innerHTML = '<span class="' + (t.red ? "red" : "") + '" style="color:' +
+    (t.red ? "#ff8fa5" : "#fff") + '">' + t.s + " " + t.name + "</span>";
+  $("streakVal").textContent = G.streak >= 2 ? "🔥×" + G.streak : G.streak === 1 ? "×1" : "—";
+  $("trickPips").innerHTML =
+    "LOCK " + G.round + " · TRICK " + Math.min(G.trickNo + 1, 5) + "/5 · " +
+    '<span style="color:#7dff8a">YOU ' + "●".repeat(G.myTricks) + "○".repeat(Math.max(0, 3 - G.myTricks)) + "</span> " +
+    '<span style="color:#ff9a9a">VEX ' + "●".repeat(G.vexTricks) + "○".repeat(Math.max(0, 3 - G.vexTricks)) + "</span>";
+  // rival hand (face-up)
+  const vh = $("vexHand"); vh.innerHTML = "";
+  G.vexHand.forEach(c => vh.appendChild(cardEl(c, "small")));
+  // played slots
+  const vs = $("vexSlot"), ms = $("mySlot");
+  vs.innerHTML = ""; ms.innerHTML = "";
+  if (G.vexCard) vs.appendChild(cardEl(G.vexCard, "played", G.lastWinner === "vex" ? "winner" : G.lastWinner === "you" ? "loser" : ""));
+  else vs.innerHTML = '<div class="empty">?</div>';
+  if (G.myCard) ms.appendChild(cardEl(G.myCard, "played", G.lastWinner === "you" ? "winner" : G.lastWinner === "vex" ? "loser" : ""));
+  else ms.innerHTML = '<div class="empty">?</div>';
+  // player hand
+  const legal = legalCards();
+  const mh = $("myHand"); mh.innerHTML = "";
+  G.myHand.forEach((c, i) => {
+    const el = cardEl(c, "big");
+    const isLegal = legal.includes(c);
+    el.classList.add(isLegal ? "legal" : "illegal");
+    el.innerHTML += '<div class="key">' + (i + 1) + "</div>";
+    el.tabIndex = isLegal ? 0 : -1;
+    el.onclick = () => playCard(i);
+    el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playCard(i); } };
+    mh.appendChild(el);
+  });
+}
+function banner(text) {
+  const b = $("banner");
+  b.textContent = text;
+  b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+}
+function floatText(text, bad, xPct) {
+  const el = document.createElement("div");
+  el.className = "floatTxt" + (bad ? " bad" : "");
+  el.textContent = text;
+  el.style.left = xPct + "%"; el.style.top = "46%";
+  $("table").appendChild(el);
+  setTimeout(() => el.remove(), 1450);
+}
+function prompt(html) { $("prompt").innerHTML = html; }
+
+/* ---------- game flow ---------- */
+function newMatch() {
+  G.round = 1; G.myChips = 1000; G.vexChips = 1000;
+  G.locks = [null, null, null, null, null]; G.streak = 0;
+  G.phase = "play";
+  $("titleOverlay").classList.add("hidden");
+  $("endOverlay").classList.add("hidden");
+  setMood("smug"); say(pick(LINES.start));
+  startLock();
+}
+function startLock() {
+  G.seq++;
+  G.trump = (G.round - 1) % 4;
+  const deck = freshDeck();
+  G.myHand = sortHand(deck.slice(0, 5));
+  G.vexHand = sortHand(deck.slice(5, 10));
+  G.myTricks = 0; G.vexTricks = 0; G.trickNo = 0;
+  G.myCard = null; G.vexCard = null; G.ledCard = null; G.lastWinner = null; G.pot = 0;
+  G.leader = G.round % 2 === 1 ? "you" : "vex";
+  G.phase = "play"; G.busy = false;
+  renderLocks(-1); render();
+  banner("🔐 LOCK " + G.round + " — TRUMP " + SUITS[G.trump].s);
+  beginTrick();
+}
+function beginTrick() {
+  G.myCard = null; G.vexCard = null; G.ledCard = null; G.lastWinner = null;
+  const s = Math.min(stake(), G.myChips, G.vexChips);
+  G.myChips -= s; G.vexChips -= s; G.pot = s * 2;
+  if (G.leader === "vex") {
+    prompt("Madame Vex leads… watch her card, then <b>follow suit</b>!");
+    render();
+    G.busy = true;
+    const seq = G.seq;
+    setTimeout(() => { if (seq === G.seq) vexLead(); }, 850);
+  } else {
+    prompt("Your lead — play any card. <b>Trump " + SUITS[G.trump].s + "</b> beats everything. Pot: <b>" + G.pot + "</b>");
+    say(null, LINES.youLead);
+    render();
+  }
+}
+function beats(a, b) {  // does card a beat led card b?
+  if (a.suit === b.suit) return a.rank > b.rank;
+  return a.suit === G.trump;
+}
+function vexChoose(leading) {
+  const hand = G.vexHand;
+  const byRank = hand.slice().sort((a, b) => a.rank - b.rank);
+  if (leading) {
+    const strong = hand.filter(c => c.rank >= 10 && c.suit !== G.trump);
+    const trumpHigh = hand.filter(c => c.suit === G.trump && c.rank >= 11);
+    if (G.myTricks === 2 && trumpHigh.length) return trumpHigh[0];       // desperate: trump lead
+    if (strong.length && rnd() < 0.75) return strong.sort((a, b) => b.rank - a.rank)[0];
+    const low = byRank.filter(c => c.suit !== G.trump);
+    return low.length ? low[0] : byRank[0];
+  }
+  const led = G.myCard;
+  const follow = hand.filter(c => c.suit === led.suit);
+  if (follow.length) {
+    const winners = follow.filter(c => c.rank > led.rank).sort((a, b) => a.rank - b.rank);
+    if (winners.length && (G.round > 1 || rnd() < 0.65)) return winners[0];  // cheapest winner
+    return follow.sort((a, b) => a.rank - b.rank)[0];
+  }
+  const trumps = hand.filter(c => c.suit === G.trump).sort((a, b) => a.rank - b.rank);
+  if (trumps.length && led.rank >= 8 && rnd() < 0.85) return trumps[0];  // steal big tricks
+  const junk = byRank.filter(c => c.suit !== G.trump);
+  return junk.length ? junk[0] : byRank[0];
+}
+function vexLead() {
+  const c = vexChoose(true);
+  G.vexHand.splice(G.vexHand.indexOf(c), 1);
+  G.vexCard = c; G.ledCard = c; G.busy = false;
+  sfx.play();
+  const canFollow = G.myHand.some(x => x.suit === c.suit);
+  say(null, c.rank >= 10 ? LINES.vexLeadStrong : LINES.vexLeadWeak);
+  prompt("Vex led <b>" + cardName(c) + "</b> — " +
+    (canFollow ? "you must follow <b>" + SUITS[c.suit].s + " " + SUITS[c.suit].name + "</b>!" :
+                 "no " + SUITS[c.suit].s + " in hand — trump it or dump junk!"));
+  render();
+}
+function playCard(i) {
+  if (G.phase !== "play" || G.busy) return;
+  const c = G.myHand[i];
+  if (!c || !legalCards().includes(c)) {
+    if (c && G.ledCard) prompt("⚠ You must follow <b>" + SUITS[G.ledCard.suit].s + "</b> — glowing cards only!");
+    return;
+  }
+  G.myHand.splice(i, 1);
+  G.myCard = c; sfx.play();
+  if (G.leader === "you") {
+    G.ledCard = c; G.busy = true;
+    const canFollow = G.vexHand.some(x => x.suit === c.suit);
+    const hasTrump = G.vexHand.some(x => x.suit === G.trump);
+    say(null, canFollow ? LINES.vexFollow : hasTrump ? LINES.vexTrump : "VEX HAS NO ANSWER SUIT");
+    prompt("You led <b>" + cardName(c) + "</b> — Vex answers…");
+    render();
+    const seq = G.seq;
+    setTimeout(() => {
+      if (seq !== G.seq || !G.myCard) return;
+      const v = vexChoose(false);
+      G.vexHand.splice(G.vexHand.indexOf(v), 1);
+      G.vexCard = v; sfx.play();
+      resolveTrick();
+    }, 800);
+  } else {
+    resolveTrick();
+  }
+}
+function resolveTrick() {
+  G.busy = true;
+  const youWin = G.leader === "you" ? !beats(G.vexCard, G.myCard) : beats(G.myCard, G.vexCard);
+  G.lastWinner = youWin ? "you" : "vex";
+  const potWon = G.pot;
+  if (youWin) {
+    G.myTricks++; G.streak++;
+    let bonus = 0;
+    if (G.streak >= 2) { bonus = Math.min(25 * G.streak, G.vexChips); G.vexChips -= bonus; }
+    G.myChips += potWon + bonus;
+    banner("YOU TAKE THE POT +" + (potWon + bonus) + (bonus ? " 🔥" : ""));
+    floatText("+" + (potWon + bonus), false, 66);
+    say(pick(LINES.youTrick)); setMood(G.myTricks === 2 ? "worried" : "angry");
+    sfx.win();
+  } else {
+    G.vexTricks++; G.streak = 0;
+    G.vexChips += potWon;
+    banner("VEX TAKES THE POT +" + potWon);
+    floatText("-" + potWon, true, 66);
+    say(pick(LINES.vexTrick)); setMood("smug");
+    sfx.lose();
+  }
+  G.pot = 0; G.trickNo++;
+  G.leader = youWin ? "you" : "vex";
+  render();
+  const seq = G.seq;
+  setTimeout(() => { if (seq === G.seq) afterTrick(); }, 1500);
+}
+function afterTrick() {
+  G.busy = false;
+  if (G.myChips <= 0) return endMatch(false, "bust");
+  if (G.vexChips <= 0) return endMatch(true, "bust");
+  if (G.myTricks === 3 || G.vexTricks === 3 || G.trickNo === 5) return endLock();
+  beginTrick();
+}
+function endLock() {
+  const youCracked = G.myTricks > G.vexTricks;
+  const idx = G.locks.indexOf(null);
+  G.locks[idx] = youCracked ? "you" : "vex";
+  if (youCracked) {
+    G.myChips += 150;
+    banner("🔓 LOCK CRACKED! +150");
+    say(pick(LINES.youLock)); setMood("angry"); sfx.lock();
+  } else {
+    G.vexChips += 150;
+    banner("🔒 VEX SEALS THE LOCK");
+    say(pick(LINES.vexLock)); setMood("smug"); sfx.lose();
+  }
+  renderLocks(idx); render();
+  prompt("Locks — <b>YOU " + locksWon("you") + "</b> · VEX " + locksWon("vex") + " · first to 3 takes the vault");
+  const seq = G.seq;
+  setTimeout(() => {
+    if (seq !== G.seq) return;
+    if (locksWon("you") >= 3) return endMatch(true, "locks");
+    if (locksWon("vex") >= 3) return endMatch(false, "locks");
+    if (G.myChips <= 0) return endMatch(false, "bust");
+    if (G.vexChips <= 0) return endMatch(true, "bust");
+    G.round++;
+    startLock();
+  }, 1900);
+}
+function endMatch(won, how) {
+  G.phase = "over"; G.busy = false;
+  const t = $("endTitle");
+  t.textContent = won ? "🏆 VAULT CRACKED!" : "🔒 VAULT SLAMMED SHUT";
+  t.className = won ? "win" : "lose";
+  $("endSub").textContent = won ? "YOU TAKE THE 5,000 GOLD" : "MADAME VEX KEEPS HER GOLD";
+  $("endText").innerHTML =
+    (won ? (how === "bust" ? "Vex is out of chips — she surrenders the vault key with a hiss."
+                           : "Three locks cracked. Gold bars spill across the green felt!")
+         : (how === "bust" ? "Your chips are gone. Vex sweeps them up, smiling."
+                           : "Vex sealed three locks. The vault stays hers… this time.")) +
+    "<br><br>Final chips — <b class='gold'>YOU " + G.myChips + "</b> · VEX " + G.vexChips +
+    " · Locks cracked: <b class='gold'>" + locksWon("you") + "–" + locksWon("vex") + "</b>";
+  prompt("");
+  say(won ? "“Impossible… my vault!”" : "“Come back when you can afford it, darling.”");
+  setMood(won ? "worried" : "smug");
+  if (won) sfx.lock(); else sfx.lose();
+  render();
+  $("endOverlay").classList.remove("hidden");
+}
+
+/* ---------- controls ---------- */
+$("playBtn").onclick = newMatch;
+$("againBtn").onclick = newMatch;
+$("restartBtn").onclick = newMatch;
+$("helpBtn").onclick = () => $("helpOverlay").classList.remove("hidden");
+$("closeHelpBtn").onclick = () => $("helpOverlay").classList.add("hidden");
+document.addEventListener("keydown", e => {
+  if (e.key >= "1" && e.key <= "5") playCard(parseInt(e.key, 10) - 1);
+  else if (e.key === "Enter" || e.key === " ") {
+    if (!$("titleOverlay").classList.contains("hidden") ||
+        !$("endOverlay").classList.contains("hidden")) { e.preventDefault(); newMatch(); }
+  }
+  else if (e.key === "h" || e.key === "H") $("helpOverlay").classList.toggle("hidden");
+  else if (e.key === "r" || e.key === "R") newMatch();
+  else if (e.key === "Escape") $("helpOverlay").classList.add("hidden");
+});
+
+/* ---------- boot + screenshot / test states ---------- */
+function dealPreview() {  // title sits over a live dealt table
+  G.trump = 0; G.round = 1; G.pot = 50;
+  G.myHand = [{suit:0,rank:12},{suit:1,rank:11},{suit:0,rank:9},{suit:3,rank:8},{suit:2,rank:6}];
+  G.vexHand = [{suit:0,rank:11},{suit:1,rank:12},{suit:3,rank:10},{suit:2,rank:9},{suit:3,rank:4}];
+  G.locks = [null,null,null,null,null];
+  renderLocks(-1); render();
+  prompt("Her hand is face-up. Yours too. <b>Outplay her.</b>");
+}
+dealPreview();
+const shot = params.get("shot");
+if (shot) {  // freeze animations so screenshot renders are settled frames
+  const st = document.createElement("style");
+  st.textContent = "* { animation: none !important; transition: none !important; }";
+  document.head.appendChild(st);
+}
+if (shot === "mid") {
+  $("titleOverlay").classList.add("hidden");
+  G.phase = "play"; G.round = 2; G.trump = 1; G.pot = 100;
+  G.myChips = 1240; G.vexChips = 860; G.streak = 2;
+  G.locks = ["you", null, null, null, null];
+  G.myTricks = 2; G.vexTricks = 0; G.trickNo = 2;
+  G.leader = "you";
+  G.myCard = { suit: 1, rank: 12 }; G.vexCard = { suit: 1, rank: 9 }; G.ledCard = G.myCard;
+  G.lastWinner = "you";
+  G.myHand = [{suit:1,rank:10},{suit:0,rank:11},{suit:2,rank:7}];
+  G.vexHand = [{suit:0,rank:12},{suit:3,rank:7},{suit:2,rank:11}];
+  say("“That lock felt that…”", "YOU LEAD — STREAK ×2 PAYS BONUS");
+  setMood("angry");
+  renderLocks(-1); render();
+  const b = $("banner");
+  b.textContent = "YOU TAKE THE POT +150 🔥";
+  b.style.opacity = "1"; b.style.animation = "none"; b.style.top = "6%"; b.style.fontSize = "46px";
+  b.style.transform = "translate(-50%,-50%) rotate(-3deg)";
+  prompt("A♥ beats J♥ — <b>one more trick cracks Lock 2!</b>");
+} else if (shot === "win" || shot === "loss") {
+  $("titleOverlay").classList.add("hidden");
+  const won = shot === "win";
+  G.locks = won ? ["you","you",null,null,"you"] : ["vex","vex",null,null,"vex"];
+  G.myChips = won ? 1730 : 240; G.vexChips = won ? 310 : 1690;
+  G.round = 4; G.trump = 3; G.myTricks = won ? 3 : 1; G.vexTricks = won ? 1 : 3; G.trickNo = 4;
+  G.myHand = [{suit:3,rank:12}]; G.vexHand = [{suit:0,rank:5}];
+  G.myCard = { suit: 3, rank: 11 }; G.vexCard = { suit: 3, rank: 8 };
+  G.lastWinner = won ? "you" : "vex";
+  renderLocks(-1);
+  endMatch(won, "locks");
+}
+window.__game = G;
+window.__playCard = playCard;
+window.__newMatch = newMatch;
+</script>
+</body>
+</html>
